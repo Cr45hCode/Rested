@@ -1,5 +1,8 @@
 -- TODO: Add show/hide toggle command
--- TODO: Add time to fully rested
+
+local lastTime = 0;
+local lastRested = 0;
+local restedRate = 0;
 
 local LeftText = MainMenuExpBar:CreateFontString("ExperienceLeft", "OVERLAY", "GameTooltipText")
 LeftText:SetFont("Fonts\\ARIALN.TTF", 12, "THINOUTLINE")
@@ -44,13 +47,43 @@ function UpdateXPBarText()
 
     local maxRest = nextLevelXP * 1.5
     local restedPercent = tonumber(string.format("%.2f", restedXP / maxRest * 100)) or 0
-    -- local isRested = (restedPercent == 100)
+    local isRested = (restedPercent == 100)
     -- local timeToFullRested = GetTimeToWellRested() or 0
     
     if playerLevel < 60 then
         if restedXP then
-            -- local txtRemainingTime = (isResting and not isRested and timeToFullRested and (" |cFF0ABCDE" .. timeToFullRested .. " until fully rested|r") or "")
             local txtRemainingTime = ""
+            if isResting and restedPercent < 100 then
+                local currentTime = GetTime() or 0;
+                local timeDelta = currentTime - lastTime;
+                local currentRested = GetXPExhaustion() or 0;
+                local restedDelta = currentRested - lastRested;
+                
+                if timeDelta < 10 and restedDelta > 0 then
+                    txtRemainingTime = " "
+                    restedRate = (restedRate + (restedDelta / timeDelta)) / 2
+                    -- restedRate = restedDelta / timeDelta
+                    local remaingSeconds = (maxRest - restedXP) / restedRate;
+                    if remaingSeconds > 60 then
+                        local remainingMinutes = remaingSeconds / 60;
+                        if remainingMinutes > 60 then
+                            txtRemainingTime = txtRemainingTime .. math.floor(remainingMinutes / 60) .. "h left"
+                        else
+                            -- txtRemainingTime = txtRemainingTime .. math.floor(remaingSeconds / 60) .. "m " .. remaingSeconds % 60 .. "s left"
+                            -- txtRemainingTime = txtRemainingTime .. math.floor(remaingSeconds / 60) .. "m " .. math.mod(remaingSeconds, 60) .. "s left"
+                            txtRemainingTime = txtRemainingTime .. math.floor(remainingMinutes) .. "m left"
+                        end
+                    else
+                        txtRemainingTime = txtRemainingTime .. "< 1m left"
+                    end
+                end
+                
+                lastTime = currentTime;
+                lastRested = currentRested;
+            else
+                restedRate = 0;
+            end
+
             LeftText:SetText("Rested XP: " .. restedXP .. " / " .. maxRest .. " (|cFF0ABCDE" .. restedPercent .. "%|r)" .. txtRemainingTime)
         else
             LeftText:SetText("")
